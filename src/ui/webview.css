@@ -1,0 +1,2 @@
+/* In a VS Code webview: VS Code's default page padding and font are its own; the panel sets its own. */
+body { padding: 0; margin: 0; }

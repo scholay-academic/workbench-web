@@ -1,0 +1,52 @@
+{
+  "name": "@scholay-workbench/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The panel of Scholay Workbench: one interface for the browser, the desktop application and VS Code",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scholay-workbench/workbench-web.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=23.3"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+    "check": "npm run typecheck && npm run i18n:check && npm test",
+    "dev": "node scripts/build.mjs && node scripts/dev.mjs",
+    "check:manuscript": "node scripts/check-manuscript.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "sync:locales": "node scripts/sync-locales.mjs",
+    "sync:styles": "node scripts/sync-styles.mjs",
+    "sync:protocol": "node scripts/sync-protocol.mjs",
+    "pack:panel": "node scripts/pack.mjs",
+    "check:embedding": "node scripts/check-embedding.mjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
+    "@lezer/common": "1.5.7",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/markdown": "1.8.3",
+    "@scholay-workbench/protocol": "file:vendor/protocol",
+    "lucide": "1.89.0",
+    "marked": "18.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "linkedom": "0.18.15",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

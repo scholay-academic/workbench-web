@@ -1,0 +1,9 @@
+@import "./tokens.css";
+@import "./plugin.css";
+@import "./panel.css";
+@import "./menu.css";
+@import "../pages/project.css";
+@import "../pages/library.css";
+@import "../pages/manuscript/manuscript.css";
+@import "../pages/assistant.css";
+@import "../pages/editor/editor.css";
