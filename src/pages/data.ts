@@ -46,6 +46,21 @@ type Entry = { name: string; path: string; kind: "file" | "folder" };
 /** The names of the library's collections (plugin, library.ts `collectionLabel`). */
 const collectionLabel: Record<string, string> = { manuscripts: /*i18n*/ "Manuscripts", data: /*i18n*/ "Data", works: /*i18n*/ "Works" };
 
+/**
+ * The web address a linked dataset's Open button may go to: http or https only. The panel opens no file itself (a
+ * file is opened or shown only through the engine's `open` and `reveal` host requests, which the engine checks and
+ * the host carries out), so an address of any other scheme (`file:`, `javascript:`, an application's own) gets no
+ * button, whatever the record holds.
+ */
+export function webLink(url: string): string | null {
+  try {
+    const u = new URL(url.trim());
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A size in bytes as KB, MB or GB (plugin's `sizeText`). */
 function sizeText(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -164,9 +179,9 @@ export async function mount(container: HTMLElement, ctx: PageContext) {
       const foot = createDiv(card, "scholay-data-card-line");
       if (!v.link) createSpan(foot, { cls: "scholay-data-path", text: source.split("/").pop()!, attr: { title: source } });
       if (v.selectedForWriting) createSpan(foot, { cls: "scholay-data-used", text: t("used for writing") });
-      if (v.link) {
-        const url = v.link.openUrl;
-        const open = button(createDiv(card, "scholay-data-card-foot"), t("Open"), () => window.open(url, "_blank", "noopener"));
+      const url = v.link ? webLink(v.link.openUrl) : null;
+      if (url) {
+        const open = button(createDiv(card, "scholay-data-card-foot"), t("Open"), () => window.open(url, "_blank", "noopener,noreferrer"));
         open.title = url;
       }
     }
