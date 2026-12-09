@@ -24,8 +24,6 @@
   "Tag": "タグ",
   "This place is not a chapter of the manuscript: {path}": "この場所は原稿の章ではありません：{path}",
   "Where to save": "保存先",
-  "{count} project": "{count} 件のプロジェクト",
-  "{count} projects": "{count} 件のプロジェクト",
   "{count} reading note": "{count} 件の読書メモ",
   "{count} reading notes": "{count} 件の読書メモ",
   "Open a source from the library.": "ライブラリから資料を開いてください。",
@@ -61,11 +59,6 @@
   "Completions": "補完候補",
   "Control character": "制御文字",
   "Selection deleted": "選択範囲を削除しました",
-  "Save over a waiting proposal?": "待機中の提案があるまま保存しますか？",
-  "{count} proposal waits for a decision on this chapter. Saving your text records it as a version, and that proposal no longer applies to the chapter as it then is.": "この章には決定を待つ提案が {count} 件あります。文章を保存すると版として記録され、その提案はその時点の章には適用できなくなります。",
-  "{count} proposals wait for a decision on this chapter. Saving your text records it as a version, and those proposals no longer apply to the chapter as it then is.": "この章には決定を待つ提案が {count} 件あります。文章を保存すると版として記録され、それらの提案はその時点の章には適用できなくなります。",
-  "Save anyway": "それでも保存",
-  "A proposal waits for a decision on this chapter.": "この章には決定を待つ提案があります。",
   "Written in the editor": "エディタで書いたもの",
   "VS Code did not give the panel the engine's address.": "VS Code がパネルにエンジンのアドレスを渡しませんでした。",
   "The extension did not give the door's address and token": "拡張機能が窓口のアドレスとトークンを渡しませんでした",
@@ -75,5 +68,6 @@
   "The door answers only at the loopback address": "窓口はループバックアドレスでのみ応答します",
   "The extension gave no session token": "拡張機能がセッショントークンを渡しませんでした",
   "The extension refused": "拡張機能が要求を拒否しました",
-  "The extension did not answer {method}": "拡張機能が {method} に応答しませんでした"
+  "The extension did not answer {method}": "拡張機能が {method} に応答しませんでした",
+  "The engine did not answer, and whether your writing was saved is not known. It is still in the editor.": "エンジンから応答がなく、執筆内容が保存されたかどうかはわかりません。内容はエディターに残っています。"
 }

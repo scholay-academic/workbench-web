@@ -4,7 +4,6 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RequestTap } from "../src/client/embed.ts";
 import { bridgeTag, checkDoor, fromHostFrame, HostRefused, VsCodeBridge } from "../src/client/vscode.ts";
 import { catalogues } from "../src/i18n/index.ts";
 import { translateError } from "../src/i18n/translate.ts";
@@ -31,22 +30,21 @@ test("the door: asked with the webview's origin, answered by id", async () => {
 test("a host request goes to the extension as host/<name> with the engine's request named, and its answer comes back", async () => {
   const w = fakeWebview();
   const bridge = new VsCodeBridge(w.api, w.win);
-  const tap = new RequestTap();
-  const h = bridge.handlers(tap, () => "conn-7");
+  const h = bridge.handlers(() => ({ connection: "conn-7", key: "key-7" }));
   assert.deepEqual(Object.keys(h).sort(), ["confirm", "open", "openVault", "pickFiles", "pickSavePath", "reveal"]);
-  let picked!: Promise<unknown>;
-  tap.pass(JSON.stringify({ jsonrpc: "2.0", id: 12, method: "host/pickFiles", params: { multiple: true } }), () => (picked = h.pickFiles({ multiple: true }) as Promise<unknown>));
+  // As the protocol's client calls a handler: the params, then the request it answers.
+  const picked = h.pickFiles({ multiple: true }, { id: 12, name: "pickFiles" }) as Promise<unknown>;
   assert.deepEqual(w.posted[0], {
     scholay: "panel/1",
     id: 1,
     method: "host/pickFiles",
     params: { multiple: true },
-    request: { id: 12, name: "pickFiles", connection: "conn-7" },
+    request: { id: 12, name: "pickFiles", connection: "conn-7", key: "key-7" },
   });
   w.deliver({ scholay: "panel/1", id: 1, result: ["/Users/x/a.pdf"] });
   assert.deepEqual(await picked, ["/Users/x/a.pdf"]);
 
-  const revealed = h.reveal({ path: "/p" }) as Promise<unknown>;
+  const revealed = h.reveal({ path: "/p" }, { id: 13, name: "reveal" }) as Promise<unknown>;
   w.deliver({ scholay: "panel/1", id: 2, error: { message: "No such file" } });
   await assert.rejects(revealed, (e: unknown) => e instanceof HostRefused && e.message === "No such file");
 });

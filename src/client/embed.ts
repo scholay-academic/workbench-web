@@ -4,7 +4,8 @@
  *
  * A host that embeds the panel in a window of its own (the desktop application) puts `window.scholayHost` in the
  * page before the panel loads; each of its functions takes the host request's params and the request itself
- * (`{ id, name, connection }`), so the host can tell which request of the engine it answers. A function the host does
+ * (`{ id, name, connection, key }`), so the host can check with the engine (`host.pending`) that the request is one
+ * it sent and still waits on, and carry it out with the engine's params. A function the host does
  * not give falls back to the browser's (`client/host.ts`). The VS Code webview has no `window.scholayHost`: its entry
  * builds the same functions over `postMessage` (`client/vscode.ts`).
  *
@@ -16,10 +17,17 @@ import type { HostHandlers } from "@scholay-workbench/protocol";
 export const hostNames = ["pickFiles", "pickSavePath", "confirm", "open", "reveal", "openVault"] as const;
 export type HostName = (typeof hostNames)[number];
 
-/** The engine's request a host function answers: its JSON-RPC id, its name, and the connection it came on. */
-export type HostRequest = { id: string | number | null; name: HostName; connection: string };
+/**
+ * The engine's request a host function answers: its JSON-RPC id and name, as the protocol's client hands them to the
+ * handler; the connection it came on; and that connection's key, which lets the host ask the engine which host
+ * requests wait on it (`host.pending`, protocol 1.1). The key is given only to the host that showed the page.
+ */
+export type HostRequest = { id: string | number | null; name: HostName; connection: string; key: string };
 
 export type HostFunction = (params: any, request: HostRequest) => unknown;
+
+/** The panel's connection as the engine recorded it: its id, and the key the engine gave it in `initialize`. */
+export type ConnectionLink = { connection: string; key: string };
 
 /** What a host may put in the page as `window.scholayHost`. Every member is optional. */
 export interface ScholayHost {
@@ -40,53 +48,15 @@ export interface ScholayHost {
 export type HostChoice = { handlers: HostHandlers; from: Record<HostName, "host" | "browser">; token: (() => Promise<string | null>) | null };
 
 /**
- * The host request being handed to a handler, set while the protocol's client dispatches it. The protocol's client
- * calls a host handler synchronously from the message it received (core.ts, `answerHost`), so the request read here
- * is that message's; outside a dispatch it is null.
+ * Wrap a host's function so it gets the request it answers. The id is the one the protocol's client read from the
+ * engine's message and handed to the handler (its second argument, protocol 1.1); `connection` and `key` are read
+ * when the request comes (known once the connection opened).
  */
-export class RequestTap {
-  current: { id: string | number; name: string } | null = null;
-
-  /** Note a message the engine sent, while `deliver` hands it on. */
-  pass(data: unknown, deliver: () => void) {
-    let m: any = null;
-    if (typeof data === "string" && data.includes('"host/')) {
-      try {
-        m = JSON.parse(data);
-      } catch {
-        m = null;
-      }
-    }
-    const isHost = m && typeof m.method === "string" && m.method.startsWith("host/") && m.id !== undefined && m.id !== null;
-    const before = this.current;
-    if (isHost) this.current = { id: m.id, name: m.method.slice(5) };
-    try {
-      deliver();
-    } finally {
-      if (isHost) this.current = before;
-    }
-  }
-
-  /** A WebSocket class whose message listeners pass through this tap; the protocol's `connectWebSocket` takes it. */
-  webSocket<C extends new (...args: any[]) => any>(Base: C): C {
-    const tap = this;
-    return class extends Base {
-      addEventListener(type: string, listener: (event: any) => void, options?: unknown) {
-        if (type !== "message") return super.addEventListener(type, listener, options);
-        return super.addEventListener(type, (event: { data: unknown }) => tap.pass(event?.data, () => listener(event)), options);
-      }
-    };
-  }
-}
-
-/**
- * Wrap a host's function so it gets the request it answers. `connection` is read when the request comes (the id the
- * engine recorded the connection under, known once it opened).
- */
-export function withRequest(name: HostName, fn: HostFunction, tap: RequestTap, connection: () => string) {
-  return (params: unknown) => {
-    const r = tap.current && tap.current.name === name ? tap.current : null;
-    return fn(params, { id: r ? r.id : null, name, connection: connection() });
+export function withRequest(name: HostName, fn: HostFunction, link: () => ConnectionLink) {
+  return (params: unknown, request?: { id?: string | number | null; name?: string }) => {
+    const id = request && request.name === name && request.id !== undefined ? request.id : null;
+    const { connection, key } = link();
+    return fn(params, { id, name, connection, key });
   };
 }
 
@@ -100,13 +70,13 @@ export function pageHost(win: object | undefined = globalThis): ScholayHost | nu
  * Choose the handler for each host function: the host's when it gives a function of that name, otherwise the
  * browser's. A host's member that is not a function is ignored, as if absent.
  */
-export function selectHost(o: { host: ScholayHost | null; browser: HostHandlers; tap: RequestTap; connection: () => string }): HostChoice {
+export function selectHost(o: { host: ScholayHost | null; browser: HostHandlers; link: () => ConnectionLink }): HostChoice {
   const handlers: HostHandlers = {};
   const from = {} as Record<HostName, "host" | "browser">;
   for (const name of hostNames) {
     const fn = o.host?.[name];
     if (typeof fn === "function") {
-      handlers[name] = withRequest(name, fn.bind(o.host), o.tap, o.connection);
+      handlers[name] = withRequest(name, fn.bind(o.host), o.link);
       from[name] = "host";
     } else if (typeof o.browser[name] === "function") {
       handlers[name] = o.browser[name];

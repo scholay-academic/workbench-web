@@ -7,20 +7,19 @@
  */
 import { connectWebSocket } from "@scholay-workbench/protocol/websocket";
 import { boot } from "./boot.ts";
-import { pageHost, RequestTap, selectHost } from "./client/embed.ts";
+import { pageHost, selectHost } from "./client/embed.ts";
 import { sessionTokenStore, type Connector, type Engine } from "./client/engine.ts";
 import { browserHost } from "./client/host.ts";
 
 async function start() {
-  const tap = new RequestTap();
   let engine: Engine | null = null;
-  const chosen = selectHost({ host: pageHost(window), browser: browserHost(), tap, connection: () => engine?.connectionId ?? "" });
+  const chosen = selectHost({ host: pageHost(window), browser: browserHost(), link: () => ({ connection: engine?.connectionId ?? "", key: engine?.connectionKey ?? "" }) });
   const tokens = sessionTokenStore();
   if (chosen.token && !tokens.get()) {
     const given = await chosen.token();
     if (given) tokens.set(given);
   }
-  const connect: Connector = (url, o) => connectWebSocket(url, { token: o.token, host: o.host, name: o.name, WebSocket: tap.webSocket(WebSocket) });
+  const connect: Connector = (url, o) => connectWebSocket(url, { token: o.token, host: o.host, name: o.name });
   engine = boot({ tokens, host: chosen.handlers, connect, refreshToken: chosen.token ?? undefined });
 }
 

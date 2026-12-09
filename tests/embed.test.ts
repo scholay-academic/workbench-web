@@ -1,13 +1,13 @@
 /**
  * The host interface (docs/embedding.md): which function answers each host request, and that a host's function is
  * told which request of the engine it answers. The last tests go through the protocol's own `connectWebSocket` and
- * client over a fake WebSocket, so the dispatch the request tap relies on is the protocol's real one.
+ * client over a fake WebSocket, so the request a function is told is the one the protocol's real client hands it.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { HostHandlers } from "@scholay-workbench/protocol";
 import { connectWebSocket } from "@scholay-workbench/protocol/websocket";
-import { hostNames, pageHost, RequestTap, selectHost, type HostRequest } from "../src/client/embed.ts";
+import { hostNames, pageHost, selectHost, type HostRequest } from "../src/client/embed.ts";
 
 function browserFake() {
   const handlers: HostHandlers = {};
@@ -16,7 +16,7 @@ function browserFake() {
 }
 
 test("without window.scholayHost every host function is the browser's, and no token function", () => {
-  const c = selectHost({ host: pageHost({}), browser: browserFake(), tap: new RequestTap(), connection: () => "" });
+  const c = selectHost({ host: pageHost({}), browser: browserFake(), link: () => ({ connection: "", key: "" }) });
   assert.deepEqual(Object.keys(c.handlers).sort(), [...hostNames].sort());
   for (const n of hostNames) assert.equal(c.from[n], "browser");
   assert.equal(c.token, null);
@@ -30,12 +30,12 @@ test("a host's functions replace the browser's one by one; a member that is not 
     open: "not a function",
     confirm: null,
   };
-  const c = selectHost({ host: pageHost({ scholayHost: host }), browser: browserFake(), tap: new RequestTap(), connection: () => "c-9" });
+  const c = selectHost({ host: pageHost({ scholayHost: host }), browser: browserFake(), link: () => ({ connection: "c-9", key: "k-9" }) });
   assert.deepEqual(c.from, { pickFiles: "host", pickSavePath: "browser", confirm: "browser", open: "browser", reveal: "host", openVault: "browser" });
-  assert.deepEqual(await c.handlers.pickFiles({ multiple: true }), ["/a.pdf"]);
-  assert.equal(await c.handlers.open({ path: "/x" }), "browser:open");
-  // Called outside the engine's dispatch: no request id, but the name and the connection.
-  assert.deepEqual(seen, [["pickFiles", { multiple: true }, { id: null, name: "pickFiles", connection: "c-9" }]]);
+  assert.deepEqual(await (c.handlers.pickFiles as any)({ multiple: true }), ["/a.pdf"]);
+  assert.equal(await (c.handlers.open as any)({ path: "/x" }), "browser:open");
+  // Called outside the engine's dispatch: no request id, but the name, the connection and its key.
+  assert.deepEqual(seen, [["pickFiles", { multiple: true }, { id: null, name: "pickFiles", connection: "c-9", key: "k-9" }]]);
 });
 
 test("pageHost takes only an object", () => {
@@ -47,7 +47,7 @@ test("pageHost takes only an object", () => {
 });
 
 test("the host's session token: trimmed; empty, not a string or a throw is none", async () => {
-  const of = (sessionToken: unknown) => selectHost({ host: { sessionToken } as any, browser: {}, tap: new RequestTap(), connection: () => "" }).token;
+  const of = (sessionToken: unknown) => selectHost({ host: { sessionToken } as any, browser: {}, link: () => ({ connection: "", key: "" }) }).token;
   assert.equal(await of(() => "  abc \n")!(), "abc");
   assert.equal(await of(async () => "def")!(), "def");
   assert.equal(await of(() => "")!(), null);
@@ -61,21 +61,15 @@ test("the host's session token: trimmed; empty, not a string or a throw is none"
   assert.equal(of("token in a field"), null);
 });
 
-test("the tap names a host request only while it is dispatched, and only to a function of that name", () => {
-  const tap = new RequestTap();
-  let during: unknown = "unset";
-  tap.pass(JSON.stringify({ jsonrpc: "2.0", id: 5, method: "host/confirm", params: {} }), () => (during = tap.current));
-  assert.deepEqual(during, { id: 5, name: "confirm" });
-  assert.equal(tap.current, null);
-  tap.pass(JSON.stringify({ jsonrpc: "2.0", method: "event", params: { type: "host/x" } }), () => (during = tap.current));
-  assert.equal(during, null, "an event is not a host request");
-  tap.pass("{not json host/", () => (during = tap.current));
-  assert.equal(during, null);
-  // A handler of another name is not told this request's id.
+test("a function is told the request the protocol hands it only when the name is its own", () => {
   const got: HostRequest[] = [];
-  const c = selectHost({ host: { reveal: (_p: unknown, r: HostRequest) => void got.push(r) }, browser: {}, tap, connection: () => "c" });
-  tap.pass(JSON.stringify({ jsonrpc: "2.0", id: 6, method: "host/confirm", params: {} }), () => void c.handlers.reveal({}));
-  assert.deepEqual(got, [{ id: null, name: "reveal", connection: "c" }]);
+  const c = selectHost({ host: { reveal: (_p: unknown, r: HostRequest) => void got.push(r) }, browser: {}, link: () => ({ connection: "c", key: "k" }) });
+  void (c.handlers.reveal as any)({}, { id: "engine-6", name: "confirm" });
+  void (c.handlers.reveal as any)({}, { id: "engine-7", name: "reveal" });
+  assert.deepEqual(got, [
+    { id: null, name: "reveal", connection: "c", key: "k" },
+    { id: "engine-7", name: "reveal", connection: "c", key: "k" },
+  ]);
 });
 
 /** A WebSocket whose other end is a test's engine: it opens, answers initialize, and lets the test send. */
@@ -116,14 +110,13 @@ function fakeSocketClass(onSent: (m: any, push: (m: unknown) => void) => void) {
   return { FakeSocket, sockets };
 }
 
-test("through the protocol's client, a host's function is told the engine's request id, name and connection", async () => {
+test("through the protocol's client, a host's function is told the engine's request id, name, connection and key", async () => {
   const answers: any[] = [];
   const { FakeSocket, sockets } = fakeSocketClass((m, push) => {
-    if (m.method === "initialize") push({ jsonrpc: "2.0", id: m.id, result: { engine: {}, protocol: "1.0.0", host: m.params.host, connection: "conn-1" } });
+    if (m.method === "initialize") push({ jsonrpc: "2.0", id: m.id, result: { engine: {}, protocol: "1.1.0", host: m.params.host, connection: "conn-1", key: "key-1" } });
     else if (!m.method) answers.push(m);
   });
-  const tap = new RequestTap();
-  let connection = "";
+  let link = { connection: "", key: "" };
   const calls: [unknown, HostRequest][] = [];
   const chosen = selectHost({
     host: {
@@ -131,26 +124,24 @@ test("through the protocol's client, a host's function is told the engine's requ
       pickFiles: async (p: unknown, r: HostRequest) => (calls.push([p, r]), ["/x/a.pdf"]),
     },
     browser: browserFake(),
-    tap,
-    connection: () => connection,
+    link: () => link,
   });
-  const r = await connectWebSocket("ws://127.0.0.1:1/rpc", { token: "t", host: chosen.handlers, name: "panel", WebSocket: tap.webSocket(FakeSocket as any) });
-  connection = r.connection;
-  assert.equal(connection, "conn-1");
+  const r = await connectWebSocket("ws://127.0.0.1:1/rpc", { token: "t", host: chosen.handlers, name: "panel", WebSocket: FakeSocket as any });
+  link = { connection: r.connection, key: r.key };
+  assert.deepEqual(link, { connection: "conn-1", key: "key-1" });
   assert.deepEqual(sockets[0].protocols, ["scholay-rpc", "scholay-token.t"], "the token travels as the subprotocol, as before");
 
   sockets[0].push({ jsonrpc: "2.0", id: "e-41", method: "host/reveal", params: { path: "/x/a.pdf" } });
   sockets[0].push({ jsonrpc: "2.0", id: 42, method: "host/pickFiles", params: { multiple: false } });
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(calls, [
-    [{ path: "/x/a.pdf" }, { id: "e-41", name: "reveal", connection: "conn-1" }],
-    [{ multiple: false }, { id: 42, name: "pickFiles", connection: "conn-1" }],
+    [{ path: "/x/a.pdf" }, { id: "e-41", name: "reveal", connection: "conn-1", key: "key-1" }],
+    [{ multiple: false }, { id: 42, name: "pickFiles", connection: "conn-1", key: "key-1" }],
   ]);
   assert.deepEqual(answers, [
     { jsonrpc: "2.0", id: "e-41", result: true },
     { jsonrpc: "2.0", id: 42, result: ["/x/a.pdf"] },
   ]);
-  assert.equal(tap.current, null);
   r.client.close();
 });
 

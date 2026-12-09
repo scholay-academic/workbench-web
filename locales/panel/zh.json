@@ -24,8 +24,6 @@
   "Tag": "标签",
   "This place is not a chapter of the manuscript: {path}": "这个位置不是稿件的章节：{path}",
   "Where to save": "保存到哪里",
-  "{count} project": "{count} 个项目",
-  "{count} projects": "{count} 个项目",
   "{count} reading note": "{count} 条阅读笔记",
   "{count} reading notes": "{count} 条阅读笔记",
   "Open a source from the library.": "请从资源库打开一份文献。",
@@ -61,11 +59,6 @@
   "Completions": "补全",
   "Control character": "控制字符",
   "Selection deleted": "已删除所选内容",
-  "Save over a waiting proposal?": "在等待中的提案之上保存？",
-  "{count} proposal waits for a decision on this chapter. Saving your text records it as a version, and that proposal no longer applies to the chapter as it then is.": "这一章有 {count} 个提案等待决定。保存你的文字会把它记录为一个版本，此后该提案不再适用于这一章。",
-  "{count} proposals wait for a decision on this chapter. Saving your text records it as a version, and those proposals no longer apply to the chapter as it then is.": "这一章有 {count} 个提案等待决定。保存你的文字会把它记录为一个版本，此后这些提案不再适用于这一章。",
-  "Save anyway": "仍然保存",
-  "A proposal waits for a decision on this chapter.": "这一章有提案等待决定。",
   "Written in the editor": "在编辑器中写的",
   "VS Code did not give the panel the engine's address.": "VS Code 没有把引擎的地址交给面板。",
   "The extension did not give the door's address and token": "扩展没有给出接口的地址和令牌",
@@ -75,5 +68,6 @@
   "The door answers only at the loopback address": "接口只在回环地址上应答",
   "The extension gave no session token": "扩展没有给出会话令牌",
   "The extension refused": "扩展拒绝了请求",
-  "The extension did not answer {method}": "扩展没有回应 {method}"
+  "The extension did not answer {method}": "扩展没有回应 {method}",
+  "The engine did not answer, and whether your writing was saved is not known. It is still in the editor.": "引擎没有回应，无法确定你的写作是否已保存。它仍在编辑器中。"
 }

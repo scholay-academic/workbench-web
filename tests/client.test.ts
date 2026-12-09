@@ -55,14 +55,14 @@ function fakeDoor(o: { refuse?: () => boolean } = {}) {
     if (o.refuse?.()) throw new Error("Could not open ws://x/rpc");
     const door = fakeTransport((m, reply) => {
       if (!("method" in m)) return; // an answer to a host request
-      if (m.method === "initialize") reply({ jsonrpc: "2.0", id: m.id, result: { engine: { version: "0.1.0", name }, host: m.params.host, connection: `c${doors.length}` } });
+      if (m.method === "initialize") reply({ jsonrpc: "2.0", id: m.id, result: { engine: { version: "0.1.0", name }, host: m.params.host, connection: `c${doors.length}`, key: `k${doors.length}` } });
       else if (m.method === "projects.list") reply({ jsonrpc: "2.0", id: m.id, result: [{ id: "p1", name: "One" }] });
       else reply({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: "There is no such project", data: { code: "not_found" } } });
     });
     doors.push(door);
     const client = new EngineConnection(door.transport, host);
     const init = await client.initialize({ name });
-    return { client, engine: init.engine, connection: init.connection };
+    return { client, engine: init.engine, connection: init.connection, key: init.key };
   };
   return { connect, doors, tokens };
 }
@@ -82,6 +82,7 @@ test("connects with the stored token, calls by name and hears events", async () 
   assert.equal(door.tokens[0], "secret");
   assert.equal(engine.info.version, "0.1.0");
   assert.equal(engine.connectionId, "c1");
+  assert.equal(engine.connectionKey, "k1");
   assert.deepEqual(await engine.call("projects.list"), [{ id: "p1", name: "One" }]);
   await assert.rejects(engine.call("project.summary", { projectId: "nope" }), (e: any) => e.code === "not_found" && e.message === "There is no such project");
   door.doors[0].push({ jsonrpc: "2.0", method: "event", params: { type: "projects/changed" } });

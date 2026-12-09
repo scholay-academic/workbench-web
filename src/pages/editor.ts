@@ -1,18 +1,14 @@
 /**
  * The chapter editor (ROADMAP W4), for the shells with no editor of their own: the browser and the desktop
  * application. Obsidian and VS Code write a chapter in their own editors and then ask the engine for a fixed point
- * (`manuscript.record`); a browser cannot write a file, so this editor never writes one either. It saves through the
- * engine, as the panel's other writing does:
- *
- * 0. When a proposal waits on the chapter (`manuscript.history`), the person is asked first: a save leaves it outdated.
- * 1. `manuscript.propose` with one edit, titled "Written in the editor", that names the chapter's version as it was
- *    opened (its digest), the whole text as it was, and the whole text as it is now. The engine refuses it when the file is not that version any
- *    more ("The source changed"): someone wrote the chapter under the editor.
- * 2. `manuscript.accept` of that proposal at once: the engine first takes in what was written by hand (a fixed
- *    point), refuses while a change waits at the gate, and writes through its journal with a digest-checked write,
- *    as a recorded version. When it answers with a conflict, nothing was written; the panel turns its own proposal
- *    down (`manuscript.discard`) and keeps the text in the editor. When the acceptance gets no answer at all, the
- *    proposal's record (`manuscript.proposal`) says whether it was accepted before anything is reported.
+ * (`manuscript.record`); a browser cannot write a file, so this editor never writes one either. It saves with the
+ * engine's operation for a person's own writing of a chapter, `manuscript.write` (protocol 1.1): the chapter's path,
+ * the version (digest) the editor opened, and the whole text now. The engine first takes in what was written by hand
+ * elsewhere (a fixed point), then writes through its journal with a digest-checked write and records one version
+ * marked as the person's writing (`acceptedVia: hand`), not as an accepted proposal. It refuses, writing nothing, when
+ * the chapter is no longer the version the editor opened (a conflict), when a proposal waits on the chapter, when a
+ * job holds the project and while a change is held at the gate. When the call gets no answer at all (the connection
+ * dropped), the chapter as the engine has it says whether the text is in it before anything is reported.
  *
  * Whatever the engine refuses is said as the engine says it; the editor never retries, merges or overwrites. Its text
  * is kept in the tab's session storage until it is saved, so a page change, a lost connection or a reload does not
@@ -48,9 +44,12 @@ type Overview = {
 type Chapter = { path: string; title: string; version: string; text: string };
 type Row = { kind: string; version: number | null; stale?: unknown; changeId?: string; change?: { paths?: string[]; source?: string } };
 type Candidate = { itemId: string; citekey: string; title: string; authors: string; year: string; inScope: boolean; hasPdf: boolean };
-type Summary = { id: string; status: string; error?: string; files: { path: string; version: string }[] };
-/** A proposal as recorded (`manuscript.proposal`): read when the answer to an acceptance was lost. */
-type Recorded = { id: string; status: string; error?: string; results?: Record<string, string> };
+/** What `manuscript.write` answers: the version the chapter is now; `written` false when the text was already its. */
+type Written = { path: string; changeId: string | null; version: string; written: boolean };
+/** The codes with which the engine answers a save it refused; anything else may be a save whose answer was lost. */
+const refusals = new Set(["conflict", "refused", "not_found", "invalid_input", "cancelled"]);
+/** A save the engine did not answer, and whose outcome could not be read back. */
+class OutcomeUnknown extends Error {}
 /**
  * What the tab keeps of a chapter's unsaved text: the text and the version it was written on. Not the version's own
  * text: a draft put back is saved only while the chapter is still that version, and then its text is the file's.
@@ -391,12 +390,6 @@ export async function mount(container: HTMLElement, ctx: PageContext) {
     await showState();
   }
 
-  /** The proposals waiting for a decision on this chapter, as the engine's history has them now. */
-  async function waitingHere(): Promise<number> {
-    const rows = await ctx.call<Row[]>("manuscript.history", { projectId });
-    return rows.filter((r) => r.kind === "change" && r.version === null && !r.stale && r.change?.paths?.includes(path)).length;
-  }
-
   async function save() {
     if (saving) return;
     if (!dirty()) return void ctx.notice(t("Nothing has changed since the last version"));
@@ -404,54 +397,32 @@ export async function mount(container: HTMLElement, ctx: PageContext) {
     lastError = null;
     paint();
     const text = view.state.doc.toString();
-    let proposal: Summary | null = null;
-    let saved: string | null = null;
+    let saved: Written | null = null;
     try {
-      // A proposal waiting on this chapter is outdated by a save: the person decides, not the save.
-      const waiting = await waitingHere();
-      if (waiting > 0) {
-        const yes = await confirmDialog({
-          title: t("Save over a waiting proposal?"),
-          detail: ctx.tc(
-            waiting,
-            "{count} proposal waits for a decision on this chapter. Saving your text records it as a version, and that proposal no longer applies to the chapter as it then is.",
-            "{count} proposals wait for a decision on this chapter. Saving your text records it as a version, and those proposals no longer apply to the chapter as it then is.",
-          ),
-          action: t("Save anyway"),
-        });
-        if (!yes) throw new Error(t("A proposal waits for a decision on this chapter."));
-      }
-      proposal = await ctx.call<Summary>("manuscript.propose", {
-        projectId,
-        change: { title: t("Written in the editor"), reason: "", evidence: [], edits: [{ path, version: base, before: baseText, after: text, whole: true }] },
-      });
-      let r: Summary | Recorded;
       try {
-        r = await ctx.call<Summary>("manuscript.accept", { projectId, changeId: proposal.id });
+        saved = await ctx.call<Written>("manuscript.write", { projectId, path, version: base, text, title: t("Written in the editor") });
       } catch (e) {
-        // No answer is not a refusal: what the engine recorded for the proposal says whether the text was written.
-        const recorded = await ctx.call<Recorded>("manuscript.proposal", { projectId, changeId: proposal.id }).catch(() => null);
-        if (recorded?.status !== "accepted") throw e;
-        r = recorded;
+        // A refusal is the engine's answer: nothing was written. No answer is not a refusal: the chapter as the
+        // engine has it now says whether this text is in it.
+        if (refusals.has((e as { code?: string }).code ?? "")) throw e;
+        const now = await ctx.call<Chapter>("manuscript.chapter", { projectId, path }).catch(() => null);
+        if (!now) throw new OutcomeUnknown(t("The engine did not answer, and whether your writing was saved is not known. It is still in the editor."));
+        if (now.text !== text) throw e;
+        saved = { path, changeId: null, version: now.version, written: true };
       }
-      if (r.status !== "accepted") throw new Error(r.error || t("Not saved"));
-      saved = ("files" in r ? r.files.find((f) => f.path === path)?.version : r.results?.[path]) ?? null;
-      if (!saved) saved = (await ctx.call<Chapter>("manuscript.chapter", { projectId, path }).catch(() => null))?.version ?? base;
     } catch (e) {
-      // Nothing was written. The proposal this save made, if any, is turned down; the text stays in the editor.
-      if (proposal) await ctx.call("manuscript.discard", { projectId, changeId: proposal.id }).catch(() => undefined);
-      lastError = `${t("Not saved")}: ${ctx.tError(e)}`;
+      lastError = e instanceof OutcomeUnknown ? e.message : `${t("Not saved")}: ${ctx.tError(e)}`;
       keepDraft();
     } finally {
       saving = false;
     }
     if (saved) {
-      base = saved;
+      base = saved.version;
       baseText = text;
       restored = false;
       located = null;
       writeDraft(projectId, path, dirty() ? { base, text: view.state.doc.toString() } : null);
-      ctx.notice(t("Your writing is recorded as a version"));
+      ctx.notice(saved.written ? t("Your writing is recorded as a version") : t("Nothing has changed since the last version"));
     }
     if (ctx.signal.aborted) return;
     paint();

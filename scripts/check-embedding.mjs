@@ -3,7 +3,10 @@
 // 1. A host's window (the desktop application's case): the page the door serves, with `window.scholayHost` put in
 //    the page before the panel loads (as a preload would). The token is given only by `scholayHost.sessionToken()`;
 //    "Import files…" makes the engine ask the panel's connection for `pickFiles`, which the host's function answers
-//    with a file, told the engine's request id and the connection. The host's pickFiles throws the first time: the
+//    with a file, told the engine's request id, the connection and its key. Before it answers, the host checks the
+//    request as a bridge must (docs/embedding.md): this script, standing for the host's main process, asks the engine
+//    `host.pending` with the connection and key the page gave, and the host answers only a request listed there, with
+//    the params the engine gave; a wrong key is refused by the engine. The host's pickFiles throws the first time: the
 //    panel shows the engine's refusal and the import succeeds when tried again. The host gives `confirm` as something
 //    that is not a function: removing a record a project draws on asks through the browser's dialog instead. Then
 //    the engine is restarted on the same data folder and port, so its door has a fresh token; the door refuses the
@@ -252,9 +255,19 @@ try {
   // ── 1. A host's window: window.scholayHost ──
   {
     const context = await browser.newContext();
+    // The host's main process: it asks the engine, over a connection of its own, which host requests wait on the
+    // connection the page names, with the key the page gives.
+    await context.exposeFunction("__mainPending", async (connection, key) => {
+      try {
+        return { pending: await call("host.pending", { connection, key }) };
+      } catch (e) {
+        return { error: String(e?.message ?? e) };
+      }
+    });
     await context.addInitScript(
       ({ token, file }) => {
         window.__host = [];
+        window.__checked = [];
         window.__token = token;
         window.__hold = false;
         window.__failPick = 1;
@@ -266,7 +279,12 @@ try {
             return window.__token;
           },
           pickFiles: async (params, request) => {
-            window.__host.push({ fn: "pickFiles", params, request });
+            window.__host.push({ fn: "pickFiles", params, request: { id: request.id, name: request.name, connection: request.connection, key: !!request.key } });
+            window.__link = { connection: request.connection, key: request.key };
+            const asked = await window.__mainPending(request.connection, request.key);
+            const waiting = (asked.pending ?? []).find((r) => String(r.id) === String(request.id) && r.name === request.name && r.connection === request.connection);
+            window.__checked.push({ id: request.id, listed: (asked.pending ?? []).map((r) => `${r.id}:${r.name}`), error: asked.error ?? null, found: !!waiting, params: waiting?.params ?? null });
+            if (!waiting) throw new Error("The host found no such request waiting on the page's connection");
             if (window.__failPick-- > 0) throw new Error("The host's picker failed in this check");
             return [file];
           },
@@ -309,6 +327,21 @@ try {
       JSON.stringify({ requests: calls.map((c) => c.request), connection: mine?.name }),
     );
     ok("host window: the file the host picked is in the library", names.includes("host-window.pdf"), names.join(", "));
+    const checked = await p.evaluate(() => window.__checked);
+    ok(
+      "host window: each request checked against host.pending with the page's connection and key, found waiting, with the engine's params",
+      checked.length === 2 && checked.every((c) => c.found && !c.error && c.params && typeof c.params === "object") && calls.every((c) => c.request.key === true),
+      JSON.stringify(checked).slice(0, 400),
+    );
+    let wrongKey = "";
+    try {
+      await call("host.pending", { connection: calls[1].request.connection, key: "not-the-key" });
+      wrongKey = "answered";
+    } catch (e) {
+      wrongKey = String(e?.message ?? e);
+    }
+    const idle = await call("host.pending", await p.evaluate(() => window.__link));
+    ok("host window: host.pending with a wrong key is refused; with the page's key, nothing waits once answered", /refused/.test(wrongKey) && Array.isArray(idle) && idle.length === 0, `${wrongKey.slice(0, 200)} | ${JSON.stringify(idle)}`);
     await p.screenshot({ path: path.join(out, "host-window-library.png") });
 
     // `confirm` given as something that is not a function: the browser's dialog answers the engine's confirm.
@@ -388,7 +421,7 @@ try {
     const host = (await p.evaluate(() => window.__posted)).filter((m) => m.method === "host/pickFiles");
     ok(
       "webview: the engine's pickFiles carried to the extension as host/pickFiles with its request",
-      host.length === 1 && host[0].request?.name === "pickFiles" && host[0].request?.id !== null && !!host[0].request?.connection,
+      host.length === 1 && host[0].request?.name === "pickFiles" && host[0].request?.id !== null && !!host[0].request?.connection && typeof host[0].request?.key === "string" && host[0].request.key.length > 0,
       JSON.stringify(host[0]),
     );
     ok("webview: the file the extension picked is in the library", names.includes("webview.pdf"), names.join(", "));

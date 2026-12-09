@@ -9,21 +9,21 @@
  *
  *   panel → extension  { scholay: "panel/1", id: 7, method: "door", params: { origin: "vscode-webview://…" } }
  *   extension → panel  { scholay: "panel/1", id: 7, result: { rpc: "ws://127.0.0.1:41234/rpc", http: "http://127.0.0.1:41234/", token: "…" } }
- *   panel → extension  { scholay: "panel/1", id: 8, method: "host/pickFiles", params: { multiple: true }, request: { id: 3, name: "pickFiles", connection: "c-…" } }
+ *   panel → extension  { scholay: "panel/1", id: 8, method: "host/pickFiles", params: { multiple: true }, request: { id: "engine-3", name: "pickFiles", connection: "c-…", key: "…" } }
  *   extension → panel  { scholay: "panel/1", id: 8, result: ["/Users/…/a.pdf"] }      or  { …, id: 8, error: { message: "…" } }
  *
  * The panel never acts on a message it did not ask for.
  */
 import type { HostHandlers } from "@scholay-workbench/protocol";
 import type { DoorAddress } from "./engine.ts";
-import { hostNames, withRequest, type RequestTap } from "./embed.ts";
+import { hostNames, withRequest, type ConnectionLink, type HostRequest } from "./embed.ts";
 
 export const bridgeTag = "panel/1";
 
 /** What VS Code gives a webview's script once (`acquireVsCodeApi()`); only `postMessage` is used. */
 export type VsCodeApi = { postMessage(message: unknown): void };
 
-export type BridgeRequest = { scholay: typeof bridgeTag; id: number; method: string; params?: unknown; request?: { id: string | number | null; name: string; connection: string } };
+export type BridgeRequest = { scholay: typeof bridgeTag; id: number; method: string; params?: unknown; request?: HostRequest };
 export type BridgeResponse = { scholay: typeof bridgeTag; id: number; result?: unknown; error?: { message?: string } };
 
 /** The door as the extension gives it: its WebSocket, its HTTP base and the session token. */
@@ -123,10 +123,10 @@ export class VsCodeBridge {
   }
 
   /** The host functions, each carried to the extension as `host/<name>` with the engine's request named. */
-  handlers(tap: RequestTap, connection: () => string): HostHandlers {
+  handlers(link: () => ConnectionLink): HostHandlers {
     const out: HostHandlers = {};
     for (const name of hostNames)
-      out[name] = withRequest(name, (params, request) => this.request(`host/${name}`, params ?? {}, { request }), tap, connection);
+      out[name] = withRequest(name, (params, request) => this.request(`host/${name}`, params ?? {}, { request }), link);
     return out;
   }
 }

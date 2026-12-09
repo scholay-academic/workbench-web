@@ -31,7 +31,7 @@ export interface Connection {
 export type Connector = (
   url: string,
   options: { token: string; host: HostHandlers; name: string },
-) => Promise<{ client: Connection; engine: unknown; connection: string }>;
+) => Promise<{ client: Connection; engine: unknown; connection: string; key?: string }>;
 
 /**
  * Why a connection could not be made: `token` when the door refuses the token, `down` when nothing answers,
@@ -92,6 +92,11 @@ export class Engine {
   info: any = null;
   /** The id the engine recorded this connection under. */
   connectionId = "";
+  /**
+   * The key the engine gave this connection (`initialize`, protocol 1.1): with the id, it lets the host that showed
+   * the page ask which host requests wait on this connection (`host.pending`). Given to that host only.
+   */
+  connectionKey = "";
   /** The last reason a connection failed, in English as the protocol says it. */
   lastError = "";
 
@@ -166,6 +171,7 @@ export class Engine {
       this.conn = r.client;
       this.info = r.engine;
       this.connectionId = r.connection;
+      this.connectionKey = r.key ?? "";
       this.attempt = 0;
       this.lastError = "";
       r.client.onEvent((e) => {

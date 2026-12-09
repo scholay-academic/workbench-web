@@ -5,9 +5,10 @@
 // occasion with things to do), signs in through the door's own form as a person would, and visits every page in
 // English, Chinese and Japanese, with a screenshot each and the console watched. It opens a menu from the keyboard
 // and checks the sidebar names no two entries alike. It writes in the chapter editor as a person would (opened from
-// Whole text, a key completed from the library, saved: a new version in manuscript.history), and checks that a save
-// over a chapter changed on disk under the editor is refused and nothing is written; with a proposal waiting on the
-// chapter, a save asks first. In Chinese and Japanese it opens the editor's find panel and completion list.
+// Whole text, a key completed from the library, saved through manuscript.write: a new version in manuscript.history
+// recorded as written by hand), and checks that a save over a chapter changed on disk under the editor, and a save
+// while a proposal waits on the chapter, are refused as the engine words them and nothing is written. In Chinese and
+// Japanese it opens the editor's find panel and completion list.
 // Everything it starts is stopped and its folder removed.
 //
 //   SCHOLAY_ENGINE=/path/to/engine.mjs SCHOLAY_PLAYWRIGHT=/folder/holding/node_modules/playwright node scripts/e2e.mjs [--keep] [--out <folder>]
@@ -388,8 +389,8 @@ try {
     const newest = after[0];
     const onDisk = fs.readFileSync(ids.file, "utf8");
     ok(
-      "editor: Save makes a new version in manuscript.history, the file written by the engine",
-      after.length === before.length + 1 && newest?.change?.status === "accepted" && newest?.change?.source === "manual" && newest?.change?.title === "Written in the editor" && newest?.change?.paths?.includes(ids.chapter) && onDisk.includes("The alms round holds the town's memory [@smith2020, p. 2].") && (await openProposals()).length === 0,
+      "editor: Save makes a new version in manuscript.history, written by hand (manuscript.write), the file written by the engine",
+      after.length === before.length + 1 && newest?.change?.status === "accepted" && newest?.change?.source === "manual" && newest?.change?.acceptedVia === "hand" && newest?.change?.title === "Written in the editor" && newest?.change?.paths?.includes(ids.chapter) && onDisk.includes("The alms round holds the town's memory [@smith2020, p. 2].") && (await openProposals()).length === 0,
       `versions ${before.length} -> ${after.length}; newest ${JSON.stringify(newest?.change ?? null)}`,
     );
     await page.screenshot({ path: path.join(out, "editor-saved.png") });
@@ -405,13 +406,17 @@ try {
     await page.screenshot({ path: path.join(out, "editor-hover.png") });
     await page.mouse.move(5, 5);
 
-    // A change on disk under the editor: the save is refused as the engine refuses it, and nothing is written.
+    // A change on disk under the editor: the save is refused as the engine refuses it, and nothing of the editor's
+    // text is written. The engine takes in the outside writing first (a fixed point), so that may be a version of its
+    // own; no version written in the editor is added.
     await page.locator(".scholay-editor .cm-content").click();
     await page.keyboard.press(process.platform === "darwin" ? "Meta+End" : "Control+End");
     await page.keyboard.type("\nA sentence written in the editor.");
     const outside = onDisk + "\nA sentence written in another editor.\n";
     fs.writeFileSync(ids.file, outside);
+    const fromEditor = async () => (await versionsOf()).filter((r) => r.change?.title === "Written in the editor").length;
     const versionsBefore = (await versionsOf()).length;
+    const editorBefore = await fromEditor();
     await page.locator(".scholay-editor-page .mod-cta").click();
     await page.waitForSelector(".scholay-editor-notices .scholay-notice", { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(800);
@@ -423,8 +428,8 @@ try {
     const diskNow = fs.readFileSync(ids.file, "utf8");
     ok(
       "editor: a save over a chapter changed on disk is refused; the file and the editor's text are kept",
-      refused.notices.some((n) => /Not saved/.test(n) && /source changed/i.test(n)) && diskNow === outside && refused.text.includes("A sentence written in the editor.") && refused.state === "Unsaved changes" && (await versionsOf()).length === versionsBefore && (await openProposals()).length === 0,
-      JSON.stringify(refused.notices).slice(0, 400),
+      refused.notices.some((n) => n.includes(`Not saved: ${ids.chapter} changed since the editor opened it; nothing was written`)) && diskNow === outside && refused.text.includes("A sentence written in the editor.") && refused.state === "Unsaved changes" && (await fromEditor()) === editorBefore && (await versionsOf()).length <= versionsBefore + 1 && (await openProposals()).length === 0,
+      JSON.stringify({ notices: refused.notices, versions: `${versionsBefore} -> ${(await versionsOf()).length}`, newest: (await versionsOf())[0]?.change ?? null }).slice(0, 600),
     );
     await page.screenshot({ path: path.join(out, "editor-refused.png") });
 
@@ -477,8 +482,8 @@ try {
       JSON.stringify({ back: back.notices, cleared: cleared.state }).slice(0, 300),
     );
 
-    // A proposal waits on the chapter: a save asks first. Declined, nothing is proposed or written; agreed, the text
-    // is a version and the waiting proposal no longer applies (the engine marks it outdated), as the dialog said.
+    // A proposal waits on the chapter: the engine refuses the save, as it words it, and nothing is written; the
+    // proposal still waits. Once it is discarded, the same text saves.
     const now = await call("manuscript.chapter", { projectId: P, path: ids.chapter });
     const waiting = await call("manuscript.propose", {
       projectId: P,
@@ -489,31 +494,24 @@ try {
     await page.keyboard.type("\nWritten while a proposal waits.");
     const countBefore = (await versionsOf()).length;
     await page.locator(".scholay-editor-page .mod-cta").click();
-    const asked = await page.waitForSelector("dialog", { timeout: 8000 }).then(
-      async () => page.evaluate(() => document.querySelector("dialog")?.textContent ?? ""),
-      () => "",
-    );
+    await page.waitForFunction(() => [...document.querySelectorAll(".scholay-editor-notices .scholay-notice")].some((n) => n.textContent?.includes("Not saved")), null, { timeout: 10000 }).catch(() => {});
     await page.screenshot({ path: path.join(out, "editor-waiting-proposal.png") });
-    await page.locator("dialog button", { hasText: "Cancel" }).click();
-    await page.waitForTimeout(600);
     const declined = await page.evaluate(() => ({ notices: [...document.querySelectorAll(".scholay-editor-notices .scholay-notice")].map((e) => e.textContent), state: document.querySelector(".scholay-editor-state")?.textContent }));
     const stillWaiting = (await openProposals()).filter((r) => r.changeId === waiting.id && !r.stale).length === 1;
     ok(
-      "editor: with a proposal waiting on the chapter, a save asks first; declined, nothing is proposed or written",
-      /1 proposal waits for a decision on this chapter\. Saving your text records it as a version/.test(asked) && declined.state === "Unsaved changes" && declined.notices.some((n) => /Not saved/.test(n)) && stillWaiting && (await openProposals()).length === 1 && (await versionsOf()).length === countBefore && !fs.readFileSync(ids.file, "utf8").includes("Written while a proposal waits."),
-      JSON.stringify({ asked: asked.slice(0, 160), declined }).slice(0, 400),
-    );
-    await page.locator(".scholay-editor-page .mod-cta").click();
-    await page.waitForSelector("dialog", { timeout: 8000 });
-    await page.locator("dialog button", { hasText: "Save anyway" }).click();
-    await page.waitForFunction(() => document.querySelector(".scholay-editor-state")?.textContent === "Saved", null, { timeout: 15000 }).catch(() => {});
-    const outdated = (await call("manuscript.history", { projectId: P })).find((r) => r.changeId === waiting.id);
-    ok(
-      "editor: agreed, the save is a version and the waiting proposal is outdated, not applied",
-      (await versionsOf()).length === countBefore + 1 && !!outdated?.stale && fs.readFileSync(ids.file, "utf8").includes("Written while a proposal waits.") && !fs.readFileSync(ids.file, "utf8").includes("A proposed sentence."),
-      JSON.stringify({ stale: outdated?.stale ?? null }).slice(0, 200),
+      "editor: with a proposal waiting on the chapter, the save is refused as the engine words it; nothing is written",
+      declined.state === "Unsaved changes" && declined.notices.some((n) => n.includes(`Not saved: A proposal waits for a decision on ${ids.chapter}; accept or discard it before saving your writing`)) && stillWaiting && (await openProposals()).length === 1 && (await versionsOf()).length === countBefore && !fs.readFileSync(ids.file, "utf8").includes("Written while a proposal waits."),
+      JSON.stringify(declined).slice(0, 400),
     );
     await call("manuscript.discard", { projectId: P, changeId: waiting.id });
+    await page.locator(".scholay-editor-page .mod-cta").click();
+    await page.waitForFunction(() => document.querySelector(".scholay-editor-state")?.textContent === "Saved", null, { timeout: 15000 }).catch(() => {});
+    const latest = (await versionsOf())[0];
+    ok(
+      "editor: once the proposal is discarded, the same text saves as a version written by hand",
+      (await versionsOf()).length === countBefore + 1 && latest?.change?.acceptedVia === "hand" && fs.readFileSync(ids.file, "utf8").includes("Written while a proposal waits.") && !fs.readFileSync(ids.file, "utf8").includes("A proposed sentence."),
+      JSON.stringify(latest?.change ?? null).slice(0, 200),
+    );
   }
 
   // A menu from the keyboard: a project card's "…" on the Projects page; Escape closes it and gives the focus back.

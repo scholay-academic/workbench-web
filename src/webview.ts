@@ -6,7 +6,6 @@
 import "./ui/webview.css";
 import { connectWebSocket } from "@scholay-workbench/protocol/websocket";
 import { applyTheme, boot } from "./boot.ts";
-import { RequestTap } from "./client/embed.ts";
 import { sessionTokenStore, type Connector, type Engine } from "./client/engine.ts";
 import { VsCodeBridge, type VsCodeApi } from "./client/vscode.ts";
 import { t, tError } from "./i18n/index.ts";
@@ -44,16 +43,15 @@ async function start() {
     createEl(box, "button", { cls: "mod-cta", text: t("Try again") }).onclick = () => location.reload();
     return;
   }
-  const tap = new RequestTap();
   let engine: Engine | null = null;
   // Kept in memory only: the extension gives it again whenever the panel loads.
   const tokens = sessionTokenStore(null);
   tokens.set(door.token);
-  const connect: Connector = (url, o) => connectWebSocket(url, { token: o.token, host: o.host, name: o.name, WebSocket: tap.webSocket(WebSocket) });
+  const connect: Connector = (url, o) => connectWebSocket(url, { token: o.token, host: o.host, name: o.name });
   engine = boot({
     address: { rpc: door.rpc, http: door.http },
     tokens,
-    host: bridge.handlers(tap, () => engine?.connectionId ?? ""),
+    host: bridge.handlers(() => ({ connection: engine?.connectionId ?? "", key: engine?.connectionKey ?? "" })),
     connect,
     refreshToken: async () => {
       const again = await bridge.door(origin);
