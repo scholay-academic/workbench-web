@@ -1,0 +1,185 @@
+/*
+ * The design language of the Obsidian version, without Obsidian: the variables Obsidian's default theme gives and
+ * the plugin's stylesheet (plugin.css) uses, in light and dark, and the base elements (buttons, fields, icons) the
+ * plugin's views take from Obsidian. The body carries `theme-light` or `theme-dark`, as in Obsidian.
+ */
+body {
+  --size-2-1: 2px;
+  --size-2-2: 4px;
+  --size-2-3: 6px;
+  --size-4-1: 4px;
+  --size-4-2: 8px;
+  --size-4-3: 12px;
+  --size-4-4: 16px;
+  --size-4-5: 20px;
+  --size-4-6: 24px;
+  --size-4-8: 32px;
+  --size-4-12: 48px;
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --input-height: 30px;
+  --file-line-width: 700px;
+
+  --font-interface: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-text: var(--font-interface);
+  --font-monospace: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-ui-smaller: 12px;
+  --font-ui-small: 13px;
+  --font-ui-medium: 15px;
+  --font-ui-large: 20px;
+  --font-text-size: 16px;
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  --line-height-normal: 1.5;
+
+  --accent-h: 258;
+  --accent-s: 88%;
+  --accent-l: 66%;
+  --interactive-accent-hsl: var(--accent-h), var(--accent-s), var(--accent-l);
+  --interactive-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --interactive-accent-hover: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) - 4%));
+  --text-on-accent: #ffffff;
+}
+
+body.theme-light {
+  color-scheme: light;
+  --color-red-rgb: 233, 49, 71;
+  --color-orange-rgb: 236, 117, 0;
+  --color-yellow-rgb: 224, 172, 0;
+  --color-green-rgb: 8, 185, 78;
+  --color-cyan-rgb: 0, 191, 188;
+  --color-blue-rgb: 8, 109, 221;
+  --color-purple-rgb: 120, 82, 238;
+  --color-pink-rgb: 213, 57, 132;
+  --background-primary: #ffffff;
+  --background-primary-alt: #fafafa;
+  --background-secondary: #f6f6f6;
+  --background-modifier-hover: rgba(0, 0, 0, 0.067);
+  --background-modifier-border: #e0e0e0;
+  --background-modifier-border-hover: #d4d4d4;
+  --background-modifier-cover: rgba(220, 220, 220, 0.4);
+  --text-normal: #222222;
+  --text-muted: #5c5c5c;
+  --text-faint: #ababab;
+  --text-accent: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) - 6%));
+  --interactive-normal: #ffffff;
+  --interactive-hover: #f0f0f0;
+  --code-background: #fafafa;
+  --shadow-s: 0 1px 2px rgba(0, 0, 0, 0.03), 0 3.4px 6.7px rgba(0, 0, 0, 0.05), 0 15px 30px rgba(0, 0, 0, 0.1);
+  --shadow-l: 0 1.8px 7.3px rgba(0, 0, 0, 0.07), 0 6.3px 24.7px rgba(0, 0, 0, 0.1), 0 30px 90px rgba(0, 0, 0, 0.2);
+  --input-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+body.theme-dark {
+  color-scheme: dark;
+  --color-red-rgb: 251, 70, 76;
+  --color-orange-rgb: 233, 151, 63;
+  --color-yellow-rgb: 224, 222, 113;
+  --color-green-rgb: 68, 207, 110;
+  --color-cyan-rgb: 83, 223, 221;
+  --color-blue-rgb: 2, 122, 255;
+  --color-purple-rgb: 168, 130, 255;
+  --color-pink-rgb: 250, 153, 205;
+  --background-primary: #1e1e1e;
+  --background-primary-alt: #242424;
+  --background-secondary: #262626;
+  --background-modifier-hover: rgba(255, 255, 255, 0.075);
+  --background-modifier-border: #363636;
+  --background-modifier-border-hover: #474747;
+  --background-modifier-cover: rgba(10, 10, 10, 0.4);
+  --text-normal: #dadada;
+  --text-muted: #b3b3b3;
+  --text-faint: #666666;
+  --text-accent: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) + 6%));
+  --interactive-normal: #2a2a2a;
+  --interactive-hover: #303030;
+  --code-background: #262626;
+  --shadow-s: 0 1px 2px rgba(0, 0, 0, 0.12), 0 3.4px 6.7px rgba(0, 0, 0, 0.15), 0 15px 30px rgba(0, 0, 0, 0.3);
+  --shadow-l: 0 1.8px 7.3px rgba(0, 0, 0, 0.2), 0 6.3px 24.7px rgba(0, 0, 0, 0.3), 0 30px 90px rgba(0, 0, 0, 0.5);
+  --input-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+body {
+  --color-red: rgb(var(--color-red-rgb));
+  --color-orange: rgb(var(--color-orange-rgb));
+  --color-yellow: rgb(var(--color-yellow-rgb));
+  --color-green: rgb(var(--color-green-rgb));
+  --color-cyan: rgb(var(--color-cyan-rgb));
+  --color-blue: rgb(var(--color-blue-rgb));
+  --color-purple: rgb(var(--color-purple-rgb));
+  --color-pink: rgb(var(--color-pink-rgb));
+  --text-error: var(--color-red);
+  --text-warning: var(--color-orange);
+  --text-success: var(--color-green);
+}
+
+/* Base elements, as Obsidian draws them. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-medium);
+  line-height: var(--line-height-normal);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--text-accent); }
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--size-4-1);
+  height: var(--input-height);
+  padding: var(--size-4-1) var(--size-4-3);
+  font: inherit;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-normal);
+  color: var(--text-normal);
+  background: var(--interactive-normal);
+  border: 0;
+  border-radius: var(--radius-s);
+  box-shadow: var(--input-shadow);
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover { background: var(--interactive-hover); }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid hsla(var(--interactive-accent-hsl), 0.6);
+  outline-offset: 1px;
+}
+button.mod-cta { background: var(--interactive-accent); color: var(--text-on-accent); box-shadow: none; }
+button.mod-cta:hover { background: var(--interactive-accent-hover); }
+button.mod-warning { background: var(--color-red); color: #ffffff; box-shadow: none; }
+button.mod-warning:hover { filter: brightness(1.05); }
+.clickable-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  padding: var(--size-2-2) var(--size-2-3);
+  color: var(--text-muted);
+  background: transparent;
+  box-shadow: none;
+  border-radius: var(--radius-s);
+}
+.clickable-icon:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.clickable-icon svg, .svg-icon { width: 16px; height: 16px; }
+input[type="text"], input[type="search"], input[type="password"], input[type="number"], input:not([type]), select, textarea {
+  font: inherit;
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  padding: var(--size-4-1) var(--size-4-2);
+}
+input[type="text"], input[type="search"], input[type="password"], input[type="number"], input:not([type]), select { height: var(--input-height); }
+input:focus, select:focus, textarea:focus { border-color: var(--interactive-accent); outline: none; box-shadow: 0 0 0 1px var(--interactive-accent); }
+code, pre { font-family: var(--font-monospace); }
+code { background: var(--code-background); border-radius: var(--radius-s); padding: 0 var(--size-2-1); font-size: 0.9em; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

@@ -1,0 +1,41 @@
+/*
+ * The Projects page and the Project page: what the panel adds to the plugin's classes (plugin.css) for the main
+ * area, where the plugin has them in a narrow sidebar. Tokens' variables only.
+ */
+
+/* Projects: the plugin's project cards, in a grid across the page. */
+.scholay-projects-main .scholay-page-body > * { max-width: 1100px; }
+.scholay-projects-main .scholay-cards { --scholay-card-min: 19em; }
+.scholay-projects-main .scholay-project-card { align-content: start; }
+.scholay-projects-new { display: inline-flex; align-items: center; gap: 4px; }
+.scholay-projects-new svg { width: 13px; height: 13px; }
+
+/* The Project page: its head, then its three groups side by side, each the plugin's list of entry points. */
+.scholay-project-main .scholay-page-body > * { max-width: 1200px; }
+.scholay-project-main .scholay-nav-head { cursor: default; margin-bottom: var(--size-4-3); }
+.scholay-project-main .scholay-nav-head:hover { background: var(--background-primary); }
+.scholay-project-main .scholay-split { --scholay-split: 3; gap: var(--size-4-6); }
+@media (max-width: 1100px) { .scholay-project-main .scholay-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .scholay-project-main .scholay-split { grid-template-columns: minmax(0, 1fr); } }
+.scholay-project-main .scholay-project-nav { container-type: inline-size; min-width: 0; }
+.scholay-project-main .scholay-nav-section:first-child { margin-top: 0; }
+.scholay-project-main .scholay-nav-entry.is-static { cursor: default; }
+.scholay-project-main .scholay-nav-entry.is-static:hover { background: none; }
+.scholay-project-main .scholay-purposes { margin: 2px 0 var(--size-4-2); }
+.scholay-project-main .scholay-purpose-card { cursor: pointer; background: var(--background-primary); }
+.scholay-project-main .scholay-purpose-card.is-unbuilt { background: var(--background-secondary); }
+.scholay-project-main .scholay-purpose-card:hover { border-color: var(--background-modifier-border-hover); }
+.scholay-project-main .scholay-purpose-card .scholay-format-mark { font-size: var(--font-ui-smaller); color: var(--text-faint); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); padding: 0 3px; }
+.scholay-project-main .scholay-purpose-card-status .is-warning { color: var(--text-warning); }
+.scholay-project-main .scholay-nav-start, .scholay-project-main .scholay-nav-tasks { max-width: 40em; }
+.scholay-project-main .scholay-nav-task-line a { font-size: var(--font-ui-smaller); }
+
+/* Dialogs: one labelled row a field, as Obsidian's settings. */
+.scholay-setting { display: flex; align-items: center; gap: var(--size-4-3); padding: var(--size-4-2) 0; border-top: 1px solid var(--background-modifier-border); }
+.scholay-setting:first-child { border-top: none; }
+.scholay-setting[hidden] { display: none; }
+.scholay-setting-info { flex: 1 1 50%; min-width: 0; }
+.scholay-setting-name { display: block; color: var(--text-normal); font-size: var(--font-ui-small); }
+.scholay-setting-desc { color: var(--text-muted); font-size: var(--font-ui-smaller); padding-top: 2px; }
+.scholay-setting-control { flex: 1 1 50%; min-width: 0; display: flex; justify-content: flex-end; }
+.scholay-setting-control input, .scholay-setting-control select, .scholay-setting-control textarea { width: 100%; }

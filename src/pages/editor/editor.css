@@ -1,0 +1,58 @@
+/* The chapter editor (src/pages/editor.ts): CodeMirror in the page body's column, Scholay's constructions coloured
+   with the tokens' variables only, so light and dark follow the theme. */
+.scholay-editor-page .scholay-page-head-actions { align-items: center; }
+.scholay-editor-state { white-space: nowrap; }
+.scholay-editor-state.is-dirty { color: var(--text-accent); }
+.scholay-editor-path { margin-bottom: var(--size-4-2); }
+.scholay-editor-notices:empty { display: none; }
+.scholay-editor-notices .scholay-notice { margin: 0 0 var(--size-4-2); }
+.scholay-editor { border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); background: var(--background-primary); }
+/* CodeMirror sets its scroller in a monospace face; a chapter is prose, set as the reading sets it. */
+.scholay-editor .cm-editor { font-size: var(--font-text-size); }
+.scholay-editor .cm-scroller { font-family: var(--font-text); line-height: 1.7; }
+.scholay-editor .cm-editor.cm-focused { outline: 2px solid hsla(var(--interactive-accent-hsl), 0.35); outline-offset: -1px; border-radius: var(--radius-m); }
+.scholay-editor .cm-content { padding: var(--size-4-4) var(--size-4-4); min-height: 60vh; caret-color: var(--text-normal); color: var(--text-normal); }
+.scholay-editor .cm-activeLine { background: var(--background-primary-alt); }
+.scholay-editor .cm-selectionBackground, .scholay-editor .cm-focused .cm-selectionBackground { background: hsla(var(--interactive-accent-hsl), 0.22) !important; }
+.scholay-editor .cm-cursor { border-left-color: var(--text-normal); }
+.scholay-editor .cm-placeholder { color: var(--text-faint); }
+.scholay-editor .cm-panels { background: var(--background-secondary); color: var(--text-normal); border-color: var(--background-modifier-border); }
+.scholay-editor .cm-panels input, .scholay-editor .cm-panels button { font-size: var(--font-ui-smaller); }
+.scholay-editor .cm-searchMatch { background: rgba(var(--color-yellow-rgb), 0.3); }
+.scholay-editor .cm-selectionMatch { background: rgba(var(--color-yellow-rgb), 0.15); }
+
+/* Markdown */
+.scholay-editor .sm-heading { font-weight: 700; color: var(--text-normal); }
+.scholay-editor .sm-em { font-style: italic; }
+.scholay-editor .sm-strong { font-weight: 700; }
+.scholay-editor .sm-strike { text-decoration: line-through; }
+.scholay-editor .sm-link { color: var(--text-accent); }
+.scholay-editor .sm-code { font-family: var(--font-monospace); font-size: 0.9em; }
+.scholay-editor .sm-quote { color: var(--text-muted); font-style: italic; }
+.scholay-editor .sm-mark, .scholay-editor .sm-comment { color: var(--text-faint); }
+.scholay-editor .sm-label { color: var(--text-muted); }
+
+/* Scholay's constructions */
+.scholay-editor .sm-cite { color: rgb(var(--color-blue-rgb)); background: rgba(var(--color-blue-rgb), 0.08); border-radius: 3px; }
+.scholay-editor .sm-cite-key { font-weight: 600; }
+.scholay-editor .sm-cite-mark { color: rgba(var(--color-blue-rgb), 0.7); }
+.scholay-editor .sm-note { background: rgba(var(--color-purple-rgb), 0.08); }
+.scholay-editor .sm-note-mark { color: rgb(var(--color-purple-rgb)); font-weight: 600; }
+.scholay-editor .sm-span { background: rgba(var(--color-green-rgb), 0.08); }
+.scholay-editor .sm-span-mark { color: rgb(var(--color-green-rgb)); }
+.scholay-editor .sm-xref { color: rgb(var(--color-orange-rgb)); }
+
+/* Completion and hover */
+.scholay-editor .cm-tooltip { background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); box-shadow: var(--shadow-s); font-family: var(--font-interface); font-size: var(--font-ui-small); }
+.scholay-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: hsla(var(--interactive-accent-hsl), 0.18); color: var(--text-normal); }
+.scholay-editor .cm-completionDetail { color: var(--text-muted); margin-left: var(--size-4-2); font-style: normal; }
+.scholay-editor .cm-completionInfo { max-width: 360px; padding: var(--size-4-2); }
+.scholay-editor-hover { max-width: 420px; padding: var(--size-4-2) var(--size-4-3); display: flex; flex-direction: column; gap: var(--size-4-2); }
+.scholay-editor-hover-item { display: flex; flex-direction: column; gap: 2px; }
+.scholay-editor-hover blockquote { margin: var(--size-4-1) 0; padding-left: var(--size-4-2); border-left: 2px solid var(--background-modifier-border); color: var(--text-muted); }
+
+/* The button that opens a chapter in the editor, on Whole text */
+.scholay-fulltext-chapter-head { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4-2); }
+.scholay-reading-chapter { position: relative; }
+.scholay-reading-chapter > .scholay-edit-chapter { position: absolute; top: 0; right: calc(-1 * var(--size-4-8)); }
+@media (max-width: 900px) { .scholay-reading-chapter > .scholay-edit-chapter { position: static; float: right; } }

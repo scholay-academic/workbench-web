@@ -1,0 +1,43 @@
+/*
+ * The Library and a Record: what the plugin's stylesheet (plugin.css) leaves to Obsidian. Obsidian draws a Setting's
+ * row and a Menu itself; these give the same, with the tokens' variables only. The plugin's own classes
+ * (.scholay-library, .scholay-row, .scholay-tag, .scholay-record-modal ...) keep plugin.css's rules.
+ */
+
+/* The library as the main area's page: the list's rows a little apart, its icons kept to the right. */
+.scholay-page-body.scholay-library { padding-bottom: var(--size-4-6); }
+/* The page body centres its children at the line width; in the library's column each takes that width whole. */
+.scholay-page-body.scholay-library > * { width: 100%; box-sizing: border-box; }
+.scholay-library .scholay-row > input[type="checkbox"] { margin-top: 3px; flex: none; }
+.scholay-library .scholay-row > .clickable-icon { flex: none; align-self: flex-start; }
+.scholay-library .scholay-library-bar .clickable-icon { flex: none; }
+
+/* A Setting row (Obsidian's .setting-item). */
+.scholay-record-page .setting-item { display: flex; align-items: center; gap: var(--size-4-3); padding: var(--size-4-2) 0; border-top: 1px solid var(--background-modifier-border); }
+.scholay-record-page .setting-item:first-child { border-top: none; }
+.scholay-record-page .setting-item-info { flex: 1 1 auto; min-width: 0; margin-right: var(--size-4-3); }
+.scholay-record-page .setting-item-name { color: var(--text-normal); font-size: var(--font-ui-medium); overflow-wrap: anywhere; }
+.scholay-record-page .setting-item-description { color: var(--text-muted); font-size: var(--font-ui-smaller); padding-top: 2px; }
+.scholay-record-page .setting-item-control { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: var(--size-4-2); }
+.scholay-record-page .setting-item-heading { border-top: none; }
+.scholay-record-page .setting-item-heading .setting-item-name { font-weight: var(--font-semibold, 600); }
+.scholay-record-page .scholay-record-offset { width: 5em; }
+.scholay-record-page .scholay-record-save { border-top: none; }
+.scholay-record-page { max-width: 46rem; }
+.scholay-record-notes { padding-left: var(--size-4-4); }
+.scholay-record-notes:empty { display: none; }
+.scholay-record-quote { margin: 2px 0; padding-left: var(--size-4-2); border-left: 2px solid var(--background-modifier-border); color: var(--text-muted); }
+.scholay-record-uses .scholay-row.is-current .scholay-title { color: var(--text-accent); }
+
+/* The text search's hits. */
+.scholay-source-hits { margin-top: var(--size-4-2); max-height: 60vh; overflow: auto; }
+.scholay-source-hits .scholay-row { cursor: pointer; padding-left: var(--size-4-1); padding-right: var(--size-4-1); }
+.scholay-source-hits .scholay-row:hover, .scholay-source-hits .scholay-row:focus-visible { background: var(--background-modifier-hover); }
+
+/* A menu at the pointer (Obsidian's Menu). */
+.scholay-popup-menu { position: fixed; z-index: 60; min-width: 12em; max-width: 22em; max-height: 60vh; overflow: auto; padding: var(--size-4-1); display: flex; flex-direction: column; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); box-shadow: var(--shadow-s); }
+.scholay-popup-menu-item { display: flex; align-items: center; gap: var(--size-4-2); justify-content: flex-start; text-align: start; height: auto; padding: var(--size-4-1) var(--size-4-2); background: transparent; box-shadow: none; border: none; color: var(--text-normal); font-size: var(--font-ui-small); }
+.scholay-popup-menu-item:hover, .scholay-popup-menu-item:focus-visible { background: var(--background-modifier-hover); }
+.scholay-popup-menu-check { width: 16px; height: 16px; flex: none; display: inline-flex; }
+.scholay-popup-menu-check svg { width: 16px; height: 16px; }
+.scholay-popup-menu-separator { height: 1px; margin: var(--size-4-1) 0; background: var(--background-modifier-border); }
