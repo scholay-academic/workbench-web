@@ -2,7 +2,7 @@
 
 学术工作台的面板：同一套界面，供浏览器、桌面应用和 VS Code 使用。
 
-The interface of [Scholay Workbench](https://github.com/scholay-workbench/workbench) as a web application. The engine's local service serves it, so a person, or an agent working beside them, opens the workbench at a local address in any browser; the desktop application and the VS Code extension show the same panel in their own windows.
+The interface of [Scholay Workbench](https://github.com/scholay-academic/workbench) as a web application. The engine's local service serves it, so a person, or an agent working beside them, opens the workbench at a local address in any browser; the desktop application and the VS Code extension show the same panel in their own windows.
 
 ## State
 
@@ -50,7 +50,7 @@ node --experimental-sqlite --no-warnings /path/to/engine.mjs "$data" --serve --s
 
 The engine writes the door's address and its session token to `<data>/serve.json`. Open the address and give the token once in the door's sign-in form (an engine from before the form was fixed for Chromium refuses it with "Requests from another site are refused"; then post the token as JSON to `POST /session` from the page and reload, as `check-manuscript.mjs` and `check-citations.mjs` do). `SCHOLAY_PROJECTS_ROOT` and `SCHOLAY_LIBRARY_ROOT` put a fresh engine's projects and library files in folders of your choosing. Stop the engine with Ctrl-C (SIGTERM).
 
-The protocol package is vendored in `vendor/protocol/` (the built package, `package.json` depends on `file:vendor/protocol`) until `@scholay-workbench/protocol` is published. `npm run sync:protocol -- <public workbench checkout>/packages/protocol` rebuilds it from a checkout of the public repository, [workbench](https://github.com/scholay-workbench/workbench), and copies it in; a checkout whose remotes do not include that repository is refused, so nothing here is built from a private branch.
+The protocol package is vendored in `vendor/protocol/` (the built package, `package.json` depends on `file:vendor/protocol`) until `@scholay-workbench/protocol` is published. `npm run sync:protocol -- <public workbench checkout>/packages/protocol` rebuilds it from a checkout of the public repository, [workbench](https://github.com/scholay-academic/workbench), and copies it in; a checkout whose remotes do not include that repository is refused, so nothing here is built from a private branch.
 
 ## What it will not do
 
@@ -60,14 +60,14 @@ The panel holds no rule. It calls the engine's named operations through the prot
 
 | Repository | What it is |
 | --- | --- |
-| [workbench](https://github.com/scholay-workbench/workbench) | The engine, its rules and its protocol; the command line and the local service |
-| [workbench-web](https://github.com/scholay-workbench/workbench-web) | The panel: one interface for the browser, the desktop application and VS Code |
-| [workbench-obsidian](https://github.com/scholay-workbench/workbench-obsidian) | The Obsidian plugin |
-| [workbench-desktop](https://github.com/scholay-workbench/workbench-desktop) | The desktop application |
-| [workbench-vscode](https://github.com/scholay-workbench/workbench-vscode) | The VS Code extension |
-| [workbench-examples](https://github.com/scholay-workbench/workbench-examples) | Sample projects |
+| [workbench](https://github.com/scholay-academic/workbench) | The engine, its rules and its protocol; the command line and the local service |
+| [workbench-web](https://github.com/scholay-academic/workbench-web) | The panel: one interface for the browser, the desktop application and VS Code |
+| [workbench-obsidian](https://github.com/scholay-academic/workbench-obsidian) | The Obsidian plugin |
+| [workbench-desktop](https://github.com/scholay-academic/workbench-desktop) | The desktop application |
+| [workbench-vscode](https://github.com/scholay-academic/workbench-vscode) | The VS Code extension |
+| [workbench-examples](https://github.com/scholay-academic/workbench-examples) | Sample projects |
 
-The whole plan, with the order the lines depend on each other in, is in [workbench/ROADMAP.md](https://github.com/scholay-workbench/workbench/blob/main/ROADMAP.md).
+The whole plan, with the order the lines depend on each other in, is in [workbench/ROADMAP.md](https://github.com/scholay-academic/workbench/blob/main/ROADMAP.md).
 
 ## Licence
 
