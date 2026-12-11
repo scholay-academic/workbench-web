@@ -4,7 +4,7 @@ No dates are promised. Phases are in order; a phase starts when the one it depen
 
 ## Depends on
 
-The local service of the main repository ([workbench/ROADMAP.md](https://github.com/scholay-workbench/workbench/blob/main/ROADMAP.md), line B): an HTTP and WebSocket door on the loopback address, opened with a session token.
+The local service of the main repository ([workbench/ROADMAP.md](https://github.com/scholay-academic/workbench/blob/main/ROADMAP.md), line B): an HTTP and WebSocket door on the loopback address, opened with a session token.
 
 ## W1. Foundation
 
