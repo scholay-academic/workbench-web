@@ -6,6 +6,14 @@ No dates are promised. Phases are in order; a phase starts when the one it depen
 
 The local service of the main repository ([workbench/ROADMAP.md](https://github.com/scholay-academic/workbench/blob/main/ROADMAP.md), line B): an HTTP and WebSocket door on the loopback address, opened with a session token.
 
+## Where it stands (2026-12-14)
+
+W1 to W5 are on `main`. The desktop application and the VS Code extension load the panel's package and answer its host requests, each checking a request with the engine's `host.pending` (their own roadmaps say what was shown working there).
+
+Not done: this repository has no run on GitHub, so its checks (`npm run check`, `scripts/e2e.mjs`, `scripts/check-embedding.mjs`) have been made on one machine only; no one has done real work in the panel; its pages follow the Obsidian version as it was on 2026-12-09, and are not being brought into line again until the layout is settled there; the decisions waiting for approval below (sections 7 and 8 of `docs/decisions.md`) still wait.
+
+The statuses below are as written when each phase was built; "on `panel`" names the branch the work was done on, since merged.
+
 ## W1. Foundation
 
 Status: done (branch `w1-foundation`, merged into `panel`).
@@ -26,7 +34,7 @@ Status: built on `panel`, Progress included. `scripts/e2e.mjs` opens every page 
 - Citations and Template: opening a Template check's row at its line against a real engine (covered by a unit test only).
 - Progress: ticking and adding a thing to do, and adding an occasion, from the page against a real engine (unit tests only; the e2e check shows occasions and a thing to do made through operations, the next due and the past).
 - Output: Export, Take in the releases folder, Stop on a running build, Open and show in the file manager on an output, Log, It moved…, Register as a newer version, Since filing, a failing or timed-out named check.
-- None of the pages has been run in the desktop application or VS Code.
+- The pages were not run in the desktop application or VS Code when this was written. Since then both load the panel in their own checks; no page has been gone through by hand in either.
 
 
 Projects, Library, a record, a source and its editions, the manuscript's whole text, Citations, Output. Each page is the Obsidian page's layout, chosen per page as it is there.
@@ -83,7 +91,7 @@ Status: built on `panel` (`src/client/embed.ts`, `src/client/vscode.ts`, `src/we
 
 Not shown working yet:
 
-- Inside the desktop application and inside VS Code: the host and the extension were scripts in the page. The desktop preload and the extension still have to expose `scholayHost` and answer the bridge (workbench-desktop, workbench-vscode).
+- Inside the desktop application and inside VS Code: here the host and the extension were scripts in the page. Both have since been built in their own repositories (workbench-desktop D2, workbench-vscode V1), which say what was shown working.
 - That a VS Code webview's `Origin` is `vscode-webview://<id>` and its `<id>` stays the same for a view type; the extension's restart of the door with the webview's origin (`docs/embedding.md`).
 - The check with `host.pending` in the desktop application's main process and in the VS Code extension: what a host must do is in `docs/embedding.md` ("What the host must check"); here it was made only by the check script.
 - Menus of the host's own (the application menu, VS Code's commands) driving the panel.
