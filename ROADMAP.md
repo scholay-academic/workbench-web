@@ -10,7 +10,9 @@ The local service of the main repository ([workbench/ROADMAP.md](https://github.
 
 W1 to W5 are on `main`. The desktop application and the VS Code extension load the panel's package and answer its host requests, each checking a request with the engine's `host.pending` (their own roadmaps say what was shown working there).
 
-Not done: this repository has no run on GitHub, so its checks (`npm run check`, `scripts/e2e.mjs`, `scripts/check-embedding.mjs`) have been made on one machine only; no one has done real work in the panel; its pages follow the Obsidian version as it was on 2026-12-09, and are not being brought into line again until the layout is settled there; the decisions waiting for approval below (sections 7 and 8 of `docs/decisions.md`) still wait.
+Since 2026-12-14 the run on GitHub makes the checks on macOS, Linux and Windows: `npm run check`, the build and the package, and every page against an engine built from the main repository's `main` (`scripts/e2e.mjs`, `scripts/check-embedding.mjs`). Its first run found that the package could not be made on Windows.
+
+Not done: no one has done real work in the panel; its pages follow the Obsidian version as it was on 2026-12-09, and are not being brought into line again until the layout is settled there; the decisions waiting for approval below (sections 7 and 8 of `docs/decisions.md`) still wait.
 
 The statuses below are as written when each phase was built; "on `panel`" names the branch the work was done on, since merged.
 
