@@ -40,5 +40,11 @@ const manifest = {
 };
 fs.writeFileSync(path.join(stage, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
 
-const r = spawnSync("npm", ["pack", "--pack-destination", path.join(root, "build")], { cwd: stage, stdio: "inherit" });
+// npm is a script, not a program: on Windows it is npm.cmd, which Node does not start by the name "npm". Run through
+// `npm run`, npm names its own script (npm_execpath), which Node runs on every system.
+const npmCli = process.env.npm_execpath && /\.c?js$/.test(process.env.npm_execpath) ? process.env.npm_execpath : null;
+const packArgs = ["pack", "--pack-destination", path.join(root, "build")];
+const r = npmCli
+  ? spawnSync(process.execPath, [npmCli, ...packArgs], { cwd: stage, stdio: "inherit" })
+  : spawnSync("npm", packArgs, { cwd: stage, stdio: "inherit", shell: process.platform === "win32" });
 process.exit(r.status ?? 1);

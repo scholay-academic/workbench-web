@@ -1,0 +1,119 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      engine-ref:
+        description: Branch of scholay-academic/workbench the engine is built from
+        required: false
+        default: main
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  ENGINE_REF: ${{ inputs.engine-ref || 'main' }}
+  # The version the checks were last run with by hand; a newer one is taken on purpose, with its browser.
+  PLAYWRIGHT_VERSION: 1.66.0
+jobs:
+  check:
+    # What needs no engine: the type check, the i18n check and the unit tests, the build, and the package the
+    # desktop application and the VS Code extension vendor (kept from the Linux run).
+    name: Check, build and pack (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 23
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
+      - run: npm run pack:panel
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scholay-workbench-panel
+          path: build/scholay-workbench-panel-*.tgz
+          if-no-files-found: error
+  pages:
+    # Every page against a real engine built from the main repository's source, in Playwright's headless Chromium
+    # (scripts/e2e.mjs), and the panel inside a host (scripts/check-embedding.mjs). The run takes a PDF into the
+    # library and makes an HTML build and an analysis run in the engine's sandbox, so each system gets poppler,
+    # Pandoc and Python, and Linux bubblewrap, as the main repository's own build job installs them.
+    name: Pages against a real engine (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          repository: scholay-academic/workbench
+          ref: ${{ env.ENGINE_REF }}
+          path: workbench
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 23
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            workbench/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap pandoc poppler-utils
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - if: runner.os == 'macOS'
+        run: brew install pandoc poppler
+      - if: runner.os == 'Windows'
+        run: choco install pandoc poppler -y --no-progress
+      - name: The engine, built from source
+        working-directory: workbench
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:engine
+          echo "engine at $(git rev-parse HEAD)"
+      # Playwright in a folder of its own, with the one browser the checks use; the scripts find both there.
+      - name: Playwright and its browser
+        shell: bash
+        run: |
+          pw=$(node -e "console.log(require('path').join(process.env.RUNNER_TEMP,'pw'))")
+          npm install --no-save --no-audit --no-fund --prefix "$pw" "playwright@$PLAYWRIGHT_VERSION"
+          cd "$pw"
+          PLAYWRIGHT_BROWSERS_PATH="$pw/browsers" npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium-headless-shell
+          node -e "const p=require('path');console.log('SCHOLAY_PLAYWRIGHT='+process.argv[1]);console.log('SCHOLAY_ENGINE='+p.join(process.env.GITHUB_WORKSPACE,'workbench','dist','plugin','engine.mjs'));console.log('PANEL_OUT='+p.join(process.env.RUNNER_TEMP,'out'))" "$pw" >> "$GITHUB_ENV"
+      - working-directory: app
+        run: npm ci --no-audit --no-fund
+      - working-directory: app
+        shell: bash
+        run: node scripts/e2e.mjs --out "$PANEL_OUT/e2e"
+      - if: always()
+        working-directory: app
+        shell: bash
+        run: node scripts/check-embedding.mjs --out "$PANEL_OUT/embedding"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ matrix.os }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
