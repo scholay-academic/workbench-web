@@ -48,9 +48,9 @@ jobs:
           if-no-files-found: error
   pages:
     # Every page against a real engine built from the main repository's source, in Playwright's headless Chromium
-    # (scripts/e2e.mjs), and the panel inside a host (scripts/check-embedding.mjs). The run makes an HTML build and
-    # an analysis run in the engine's sandbox, so each system gets Pandoc and Python, and Linux bubblewrap, as the
-    # main repository's own build job installs them.
+    # (scripts/e2e.mjs), and the panel inside a host (scripts/check-embedding.mjs). The run takes a PDF into the
+    # library and makes an HTML build and an analysis run in the engine's sandbox, so each system gets poppler,
+    # Pandoc and Python, and Linux bubblewrap, as the main repository's own build job installs them.
     name: Pages against a real engine (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -80,12 +80,12 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bubblewrap pandoc
+          sudo apt-get install -y --no-install-recommends bubblewrap pandoc poppler-utils
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - if: runner.os == 'macOS'
-        run: brew install pandoc
+        run: brew install pandoc poppler
       - if: runner.os == 'Windows'
-        run: choco install pandoc -y --no-progress
+        run: choco install pandoc poppler -y --no-progress
       - name: The engine, built from source
         working-directory: workbench
         shell: bash
